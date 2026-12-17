@@ -56,11 +56,6 @@
           for stylized action games.
         </p>
   
-        <p class="reveal">
-          Unity programmer focused on gameplay mechanics, AI, technical VFX, game systems,
-          and creating tools that make iteration faster.
-        </p>
-  
         <div class="hero-buttons reveal">
           <a href="#projects" class="btn btn-primary">
             View Projects
@@ -191,10 +186,6 @@
 
         <div class="principle-card reveal">
 
-          <div class="principle-number">
-            01
-          </div>
-
           <h3>
             Build for Iteration
           </h3>
@@ -207,10 +198,6 @@
         </div>
 
         <div class="principle-card reveal">
-
-          <div class="principle-number">
-            02
-          </div>
 
           <h3>
             Prioritize Feel
@@ -225,10 +212,6 @@
 
         <div class="principle-card reveal">
 
-          <div class="principle-number">
-            03
-          </div>
-
           <h3>
             Solve Practical Problems
           </h3>
@@ -241,10 +224,6 @@
         </div>
 
         <div class="principle-card reveal">
-
-          <div class="principle-number">
-            04
-          </div>
 
           <h3>
             Communication is Key
@@ -259,10 +238,6 @@
         </div>
 
         <div class="principle-card reveal">
-
-          <div class="principle-number">
-            05
-          </div>
 
           <h3>
             Focus on Game value
@@ -363,11 +338,13 @@
 
   <script>
 
-    gsap.registerPlugin(ScrollTrigger);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (window.gsap && window.ScrollTrigger) {
+      gsap.registerPlugin(ScrollTrigger);
 
     // Reveal animations
 
-    gsap.utils.toArray('.reveal').forEach((element) => {
+    !reducedMotion && gsap.utils.toArray('.reveal').forEach((element) => {
       gsap.to(element, {
         opacity: 1,
         y: 0,
@@ -382,7 +359,7 @@
 
     // Floating cards animation
 
-    gsap.to('.card-1', {
+    !reducedMotion && gsap.to('.card-1', {
       y: -18,
       duration: 3,
       repeat: -1,
@@ -390,7 +367,7 @@
       ease: 'sine.inOut'
     });
 
-    gsap.to('.card-2', {
+    !reducedMotion && gsap.to('.card-2', {
       y: 18,
       duration: 4,
       repeat: -1,
@@ -402,7 +379,7 @@
 
     const heroVisual = document.querySelector('.hero-visual');
 
-    heroVisual.addEventListener('mousemove', (e) => {
+    !reducedMotion && heroVisual.addEventListener('mousemove', (e) => {
 
       const rect = heroVisual.getBoundingClientRect();
 
@@ -421,7 +398,7 @@
       });
     });
 
-    heroVisual.addEventListener('mouseleave', () => {
+    !reducedMotion && heroVisual.addEventListener('mouseleave', () => {
       gsap.to(heroVisual, {
         rotateX: 0,
         rotateY: 0,
@@ -429,6 +406,7 @@
         ease: 'power3.out'
       });
     });
+    }
 
   </script>
 

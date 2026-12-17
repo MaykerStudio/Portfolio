@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "targets": [
+    "index.html",
+    "css/additions.css",
+    "js/portfolio.js",
+    "data/projects.js"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "index.html",
+      "file": "index.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com",
+      "line": 9,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.gstatic.com",
+      "line": 10,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap",
+      "line": 12,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "css/additions.css",
+      "line": 18,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#about",
+      "line": 29,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#projects",
+      "line": 30,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#highlights",
+      "line": 31,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#tools",
+      "line": 32,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#skills",
+      "line": 33,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#contact",
+      "line": 34,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#projects",
+      "line": 65,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#contact",
+      "line": 69,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://github.com/MaykerStudio",
+      "line": 348,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.linkedin.com/in/mayke-frankley-277949121/",
+      "line": 349,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "mailto:maykefrankley@gmail.com?subject=GameDev%20Freelance",
+      "line": 350,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "mailto:maykerstudio@proton.me?subject=GameDev%20Freelance",
+      "line": 351,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "projects",
+      "line": 109,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "projects-grid",
+      "line": 117,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "highlights",
+      "line": 122,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "showcase-grid",
+      "line": 135,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "tools",
+      "line": 141,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "tools-grid",
+      "line": 154,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "archive",
+      "line": 160,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "archive-grid",
+      "line": 172,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "approach",
+      "line": 178,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "skills",
+      "line": 285,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "skills-container",
+      "line": 292,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "about",
+      "line": 298,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "contact",
+      "line": 334,
+      "file": "index.html"
+    },
+    {
+      "kind": "file",
+      "value": "css/additions.css",
+      "file": "css/additions.css",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "js/portfolio.js",
+      "file": "js/portfolio.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "data/projects.js",
+      "file": "data/projects.js",
+      "line": 1
+    }
+  ]
+}

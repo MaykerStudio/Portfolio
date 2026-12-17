@@ -110,7 +110,7 @@
           </div>
 
           <button class="btn-view-project">
-            View Details →
+            View details
           </button>
 
         </div>
@@ -119,26 +119,28 @@
     `;
     });
 
-    document.querySelectorAll('.reveal').forEach(el => {
+    if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.reveal').forEach(el => {
 
-      gsap.set(el, {
-        opacity: 0,
-        y: 40
+        gsap.fromTo(el, {
+          opacity: 0,
+          y: 40
+        }, {
+          opacity: 1,
+          y: 0,
+          duration: 1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 85%'
+          }
+        });
       });
-
-      gsap.to(el, {
-        opacity: 1,
-        y: 0,
-        duration: 1,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: el,
-          start: 'top 85%'
-        }
-      });
-    });
+    }
 
     document.querySelectorAll('[data-project-id]').forEach(card => {
+      const trigger = card.querySelector('.btn-view-project');
+      trigger.setAttribute('aria-label', `View details for ${window.PROJECTS.find(p => p.id === card.dataset.projectId)?.title || 'project'}`);
 
       card.addEventListener('click', () => {
 
@@ -282,7 +284,7 @@
     const panelsHTML = keys.map((k, i) => `
       <div class="skills-panel${i === 0 ? ' is-active' : ''}" data-panel="${k}">
         ${SKILLS[k].items.map(item => `
-          <div class="skill-item">
+          <div class="skill-item" tabindex="0">
             <div class="skill-item-name">${item.name}</div>
             <div class="skill-item-desc">${item.desc}</div>
           </div>
@@ -305,7 +307,7 @@
 
         panel.classList.add('is-active');
 
-        gsap.from(panel.querySelectorAll('.skill-item'), {
+        if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) gsap.from(panel.querySelectorAll('.skill-item'), {
           opacity: 0,
           y: 14,
           duration: 0.38,
@@ -322,17 +324,17 @@
     constructor() {
       this._carouselIndex = 0;
       this._mediaCount = 0;
+      this._triggerElement = null;
       this._build();
       this._bindKeyboard();
     }
 
     _build() {
-      this.overlay = document.createElement('div');
+      this.overlay = document.createElement('dialog');
       this.overlay.className = 'modal-overlay';
-      this.overlay.setAttribute('aria-hidden', 'true');
 
       this.overlay.innerHTML = `
-        <div class="modal-container" role="dialog" aria-modal="true">
+        <div class="modal-container">
           <div class="modal-layout">
             <div class="modal-media">
               <div class="carousel">
@@ -350,7 +352,7 @@
               <div class="modal-header">
                 <div>
                   <div class="modal-tag"></div>
-                  <h2 class="modal-title"></h2>
+                  <h2 class="modal-title" id="modal-title"></h2>
                   <p class="modal-subtitle"></p>
                 </div>
                 <button class="modal-close js-close" aria-label="Close">&#10005;</button>
@@ -475,7 +477,7 @@
         <button class="modal-fs-close" aria-label="Close fullscreen">&#10005;</button>
         <img class="modal-fs-img" src="" alt="">
       `;
-      document.body.appendChild(this._fsOverlay);
+      this.overlay.appendChild(this._fsOverlay);
 
       this._fsOverlay.querySelector('.modal-fs-close')
         .addEventListener('click', () => this._closeFullscreen());
@@ -496,6 +498,11 @@
       this.overlay.querySelector('.js-next').addEventListener('click', () => this._go(1));
       this.overlay.querySelector('.js-close').addEventListener('click', () => this.close());
       this.overlay.addEventListener('click', e => { if (e.target === this.overlay) this.close(); });
+      this.overlay.setAttribute('aria-labelledby', 'modal-title');
+      this.overlay.addEventListener('cancel', e => {
+        e.preventDefault();
+        this.close();
+      });
     }
 
     _bindKeyboard() {
@@ -504,8 +511,7 @@
           if (e.key === 'Escape') this._closeFullscreen();
           return;
         }
-        if (!this.overlay.classList.contains('is-open')) return;
-        if (e.key === 'Escape') this.close();
+        if (!this.overlay.open) return;
         if (e.key === 'ArrowLeft') this._go(-1);
         if (e.key === 'ArrowRight') this._go(1);
       });
@@ -514,20 +520,23 @@
     open(project) {
       stopAllPreviewCarousels();
 
+      this._triggerElement = document.activeElement;
       this._carouselIndex = 0;
       this._populate(project);
-      this.overlay.setAttribute('aria-hidden', 'false');
+      this.overlay.showModal();
       this.overlay.classList.add('is-open');
       document.body.style.overflow = 'hidden';
       this.overlay.querySelector('.modal-content').scrollTop = 0;
+      this.overlay.querySelector('.js-close').focus();
     }
 
     close() {
       this.overlay.classList.remove('is-open');
-      this.overlay.setAttribute('aria-hidden', 'true');
+      this.overlay.close();
       document.body.style.overflow = '';
 
       startAllPreviewCarousels();
+      this._triggerElement?.focus();
     }
 
     _openFullscreen(src) {
@@ -630,7 +639,7 @@
         }
         return `
           <div class="carousel-item carousel-item--image">
-            <img src="${m.src}" alt="${m.alt || ''}" loading="lazy" style="width:100%; height:100%; object-fit: cover;">
+            <img src="${m.src}" alt="${m.alt || ''}"${m.alt ? '' : ' aria-hidden="true"'} loading="lazy" style="width:100%; height:100%; object-fit: cover;">
             <button class="carousel-fs-btn" data-fs-src="${m.src}" aria-label="View fullscreen">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="15 3 21 3 21 9"></polyline>
