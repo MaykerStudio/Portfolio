@@ -65,22 +65,13 @@
         })
         .filter(Boolean);
 
-      const firstBg =
-        carouselImages[0] || '';
-
       grid.innerHTML += `
       <div class="project-card reveal" data-project-id="${p.id}">
         
         <div
           class="project-media"
           data-project-preview
-          data-carousel-images='${JSON.stringify(carouselImages)}'
-          style="
-            background-image: url('${firstBg}');
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-          ">
+          data-carousel-images='${JSON.stringify(carouselImages)}'>
         </div>
 
         <div class="project-content">
@@ -156,7 +147,9 @@
     });
   }
 
-  let previewIntervals = [];
+  const previewCarousels = new Map();
+  let previewObserver = null;
+  let previewCarouselsPaused = false;
 
   // Sets a layer's background and probes for maxres → hq fallback
   const thumbnailCache = new Map();
@@ -204,64 +197,158 @@
   }
 
   function InitializeProjectPreviewCarousel() {
-    stopAllPreviewCarousels();
+    const previews = new Set(document.querySelectorAll('[data-project-preview]'));
 
-    document.querySelectorAll('[data-project-preview]').forEach(preview => {
-      const images = JSON.parse(preview.dataset.carouselImages);
-      if (!images || images.length <= 1) return;
+    previewCarousels.forEach((state, preview) => {
+      if (previews.has(preview)) return;
+      previewObserver?.unobserve(preview);
+      clearPreviewRotation(state);
+      previewCarousels.delete(preview);
+    });
+
+    if (!previewObserver && 'IntersectionObserver' in window) {
+      previewObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          const state = previewCarousels.get(entry.target);
+          if (!state) return;
+
+          state.visible = entry.isIntersecting;
+          if (!state.visible) {
+            clearPreviewRotation(state);
+          } else if (!previewCarouselsPaused && document.visibilityState !== 'hidden') {
+            createPreviewLayers(state);
+            startPreviewRotation(state);
+          }
+        });
+      }, { rootMargin: '250px 0px' });
+    }
+
+    previews.forEach(preview => {
+      if (previewCarousels.has(preview)) return;
+
+      let images;
+      try {
+        images = JSON.parse(preview.dataset.carouselImages || '[]');
+      } catch {
+        return;
+      }
+      if (!Array.isArray(images) || images.length === 0) return;
 
       preview.style.position = 'relative';
-      preview.style.backgroundImage = '';
-
-      const createLayer = (src, z) => {
-        const el = document.createElement('div');
-        el.style.cssText = `
-          position: absolute; inset: 0;
-          background-size: cover;
-          background-position: center;
-          background-repeat: no-repeat;
-          transition: opacity 0.8s ease;
-          z-index: ${z};
-        `;
-        setLayerBackground(el, src);
-        return el;
+      preview.style.backgroundImage = 'none';
+      const state = {
+        preview,
+        images,
+        visible: false,
+        interval: null,
+        layersReady: false,
+        front: null,
+        back: null,
+        index: 0
       };
+      previewCarousels.set(preview, state);
 
-      let current = 0;
-      const layerA = createLayer(images[0], 1);
-      const layerB = createLayer(images[1] || images[0], 2);
-      layerB.style.opacity = '0';
+      if (previewObserver) {
+        previewObserver.observe(preview);
+      } else {
+        state.visible = true;
+        if (!previewCarouselsPaused && document.visibilityState !== 'hidden') {
+          createPreviewLayers(state);
+          startPreviewRotation(state);
+        }
+      }
+    });
 
-      preview.appendChild(layerA);
-      preview.appendChild(layerB);
+    resumeVisiblePreviewCarousels();
+  }
 
-      let front = layerA, back = layerB;
+  function createPreviewLayers(state) {
+    if (state.layersReady) return;
 
-      const interval = setInterval(() => {
-        current = (current + 1) % images.length;
+    const createLayer = (src, z) => {
+      const layer = document.createElement('div');
+      layer.dataset.previewLayer = 'true';
+      layer.style.cssText = `
+        position: absolute; inset: 0;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        transition: opacity 0.8s ease;
+        z-index: ${z};
+      `;
+      setLayerBackground(layer, src);
+      return layer;
+    };
 
-        setLayerBackground(back, images[current]);
-        back.style.zIndex = '2';
-        back.style.opacity = '1';
+    state.front = createLayer(state.images[0], 1);
+    state.preview.appendChild(state.front);
 
-        front.style.zIndex = '1';
-        front.style.opacity = '0';
+    if (state.images.length > 1) {
+      state.back = createLayer(state.images[1], 2);
+      state.back.style.opacity = '0';
+      state.preview.appendChild(state.back);
+    }
 
-        [front, back] = [back, front];
-      }, 2500);
+    state.layersReady = true;
+  }
 
-      previewIntervals.push(interval);
+  function clearPreviewRotation(state) {
+    if (state.interval === null) return;
+    clearInterval(state.interval);
+    state.interval = null;
+  }
+
+  function startPreviewRotation(state) {
+    if (
+      state.interval !== null
+      || state.images.length <= 1
+      || !state.visible
+      || previewCarouselsPaused
+      || document.visibilityState === 'hidden'
+    ) return;
+
+    state.interval = setInterval(() => {
+      if (!state.visible || previewCarouselsPaused || document.visibilityState === 'hidden') {
+        clearPreviewRotation(state);
+        return;
+      }
+
+      state.index = (state.index + 1) % state.images.length;
+      setLayerBackground(state.back, state.images[state.index]);
+      state.back.style.zIndex = '2';
+      state.back.style.opacity = '1';
+      state.front.style.zIndex = '1';
+      state.front.style.opacity = '0';
+      [state.front, state.back] = [state.back, state.front];
+    }, 2500);
+  }
+
+  function resumeVisiblePreviewCarousels() {
+    if (previewCarouselsPaused || document.visibilityState === 'hidden') return;
+    previewCarousels.forEach(state => {
+      if (!state.visible) return;
+      createPreviewLayers(state);
+      startPreviewRotation(state);
     });
   }
 
   function stopAllPreviewCarousels() {
-    previewIntervals.forEach(clearInterval);
-    previewIntervals = [];
+    previewCarouselsPaused = true;
+    previewCarousels.forEach(clearPreviewRotation);
   }
 
   function startAllPreviewCarousels() {
+    previewCarouselsPaused = false;
     InitializeProjectPreviewCarousel();
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      previewCarousels.forEach(clearPreviewRotation);
+      return;
+    }
+    resumeVisiblePreviewCarousels();
+  });
 
   function setHeroFloatingAnimationsPaused(paused) {
     const gsap = window.gsap;

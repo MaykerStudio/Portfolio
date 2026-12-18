@@ -355,8 +355,8 @@ window.PROJECTS = [
     description:
       'A Unity tool that adds smears and impact frames. It works without custom render pipelines to provide immediate anime-style motion punch.',
     media: [
-      { type: 'image', src: 'assets/img/portfolio/details/impact-frames-tool-1.png', alt: 'Smear & Impact Frames Tool — Demo' },
-      { type: 'image', src: 'assets/img/portfolio/details/impact-frames-tool-2.png', alt: 'Smear & Impact Frames Tool — Demo 2' },
+      { type: 'image', src: 'assets/img/portfolio/details/impact-frames-tool-1.webp', alt: 'Smear & Impact Frames Tool — Demo' },
+      { type: 'image', src: 'assets/img/portfolio/details/impact-frames-tool-2.webp', alt: 'Smear & Impact Frames Tool — Demo 2' },
       { type: 'youtube', src: 'https://www.youtube.com/embed/MfKs7Bsjf58', alt: 'Smear & Impact Frames Tool — Showcase' },
     ],
     stack: ['Unity', 'C#', 'Shader Graph', 'Animation', 'Custom Editor Tooling', 'VFX'],
@@ -594,7 +594,7 @@ window.PROJECTS = [
       'A fast arcade experience for Android with escalating enemies and weapon pickups, built to test a tight mobile game loop.',
     media: [
       { type: 'youtube', src: 'https://www.youtube.com/embed/JRkccHQgHBY' },
-      { type: 'image', src: 'assets/img/portfolio/details/project-b-2.png' }
+      { type: 'image', src: 'assets/img/portfolio/details/project-b-2.webp' }
     ],
     stack: ['Unity', 'C#', 'Android', 'Gameplay Systems', 'Rapid Prototyping', 'UI', 'Enemy Behaviors'],
     role: 'Solo Gameplay Programmer',
@@ -625,7 +625,7 @@ window.PROJECTS = [
     media: [
       { type: 'youtube', src: 'https://www.youtube.com/embed/m7DtAvukxzQ' },
       { type: 'youtube', src: 'https://www.youtube.com/embed/f9hYA0epIOI' },
-      { type: 'image', src: 'assets/img/portfolio/details/project-a-1.png', alt: '2D Metroidvania Prototype' }
+      { type: 'image', src: 'assets/img/portfolio/details/project-a-1.webp', alt: '2D Metroidvania Prototype' }
     ],
     stack: ['Unity', 'C#', 'Gameplay Programming', 'Animation Systems', 'Level Streaming', 'Blender', 'Photoshop'],
     role: 'Solo Developer',
@@ -752,19 +752,19 @@ window.PROJECTS = [
       },
       {
         type: 'image',
-        src: 'assets/img/portfolio/details/2D-ai-tool-1.png'
+        src: 'assets/img/portfolio/details/2D-ai-tool-1.webp'
       },
       {
         type: 'image',
-        src: 'assets/img/portfolio/details/2D-ai-tool-2.png'
+        src: 'assets/img/portfolio/details/2D-ai-tool-2.webp'
       },
       {
         type: 'image',
-        src: 'assets/img/portfolio/details/2D-ai-tool-3.png'
+        src: 'assets/img/portfolio/details/2D-ai-tool-3.webp'
       },
       {
         type: 'image',
-        src: 'assets/img/portfolio/details/2D-ai-tool-4.png'
+        src: 'assets/img/portfolio/details/2D-ai-tool-4.webp'
       },
       {
         type: 'image',
@@ -888,12 +888,12 @@ window.PROJECTS = [
       },
       {
         type: 'image',
-        src: 'assets/img/portfolio/room-loader-screen1.png',
+        src: 'assets/img/portfolio/room-loader-screen1.webp',
         alt: 'Room Loader'
       },
       {
         type: 'image',
-        src: 'assets/img/portfolio/room-loader-screen2.png',
+        src: 'assets/img/portfolio/room-loader-screen2.webp',
         alt: 'Room Loader'
       }
     ],
@@ -950,7 +950,7 @@ window.PROJECTS = [
       },
       {
         type: 'image',
-        src: 'assets/img/portfolio/animation-selector-editor-2.png',
+        src: 'assets/img/portfolio/animation-selector-editor-2.webp',
         alt: 'Animator Controller search and filtering'
       },
     ],
