@@ -262,6 +262,19 @@
   function startAllPreviewCarousels() {
     InitializeProjectPreviewCarousel();
   }
+
+  function setHeroFloatingAnimationsPaused(paused) {
+    const gsap = window.gsap;
+    if (!gsap || typeof gsap.getTweensOf !== 'function') return;
+
+    const cards = [...document.querySelectorAll(
+      '.hero-visual .card-1, .hero-visual .card-2'
+    )];
+    gsap.getTweensOf(cards).forEach(tween => {
+      if (paused) tween.pause();
+      else tween.resume();
+    });
+  }
   // #endregion
 
   // #region Skills Rendering
@@ -325,6 +338,7 @@
       this._carouselIndex = 0;
       this._mediaCount = 0;
       this._triggerElement = null;
+      this._fsTrigger = null;
       this._build();
       this._bindKeyboard();
     }
@@ -493,15 +507,23 @@
       this._track = this.overlay.querySelector('.carousel-track');
       this._indicators = this.overlay.querySelector('.carousel-indicators');
 
-      this._track.addEventListener('click', e => {
-        const btn = e.target.closest('.carousel-fs-btn');
-        if (btn) this._openFullscreen(btn.dataset.fsSrc, btn);
-      });
-
       this.overlay.querySelector('.js-prev').addEventListener('click', () => this._go(-1));
       this.overlay.querySelector('.js-next').addEventListener('click', () => this._go(1));
       this.overlay.querySelector('.js-close').addEventListener('click', () => this.close());
       this.overlay.addEventListener('click', e => { if (e.target === this.overlay) this.close(); });
+      this._track.addEventListener('click', e => {
+        const playButton = e.target.closest('.youtube-play');
+        if (playButton) {
+          const facade = playButton.closest('.youtube-facade');
+          if (facade) this._playYoutubeSlide(Number(facade.dataset.index));
+          return;
+        }
+
+        const fullscreenButton = e.target.closest('.carousel-fs-btn');
+        if (fullscreenButton) {
+          this._openFullscreen(fullscreenButton.dataset.fsSrc, fullscreenButton);
+        }
+      });
       this.overlay.setAttribute('aria-labelledby', 'modal-title');
       this.overlay.addEventListener('cancel', e => {
         e.preventDefault();
@@ -530,12 +552,14 @@
 
     open(project, trigger) {
       stopAllPreviewCarousels();
+      this._unloadYoutubePlayer();
 
       this._triggerElement = trigger || document.activeElement;
       this._projectId = project.id;
       this._carouselIndex = 0;
       this._populate(project);
       this.overlay.showModal();
+      setHeroFloatingAnimationsPaused(true);
       this.overlay.classList.add('is-open');
       document.body.style.overflow = 'hidden';
       this.overlay.querySelector('.modal-content').scrollTop = 0;
@@ -543,9 +567,15 @@
     }
 
     close() {
+      this._unloadYoutubePlayer();
+      if (this._fsOverlay.classList.contains('is-open')) {
+        this._closeFullscreen();
+      }
+
       this.overlay.classList.remove('is-open');
       this.overlay.close();
       document.body.style.overflow = '';
+      setHeroFloatingAnimationsPaused(false);
 
       startAllPreviewCarousels();
       const trigger = this._triggerElement;
@@ -652,15 +682,15 @@
     }
 
     _buildCarousel(media) {
+      this._unloadYoutubePlayer();
       this._mediaCount = media.length;
-      this._youtubeLoaded = new Array(media.length).fill(false);
 
       this._track.innerHTML = media.map((m, i) => {
         if (m.type === 'video') {
           return `<div class="carousel-item"><video src="${m.src}" autoplay muted loop playsinline style="width:100%; height:100%; object-fit: cover;"></video></div>`;
         }
         if (m.type === 'youtube') {
-          return `<div class="carousel-item youtube-placeholder" data-youtube-src="${m.src}" data-index="${i}"></div>`;
+          return `<div class="carousel-item youtube-facade" data-index="${i}"></div>`;
         }
         return `
           <div class="carousel-item carousel-item--image">
@@ -676,6 +706,36 @@
           </div>`;
       }).join('');
 
+      media.forEach((item, index) => {
+        if (item.type !== 'youtube') return;
+
+        const facade = this._track.querySelector(
+          `.youtube-facade[data-index="${index}"]`
+        );
+        if (!facade) return;
+
+        facade.dataset.youtubeSrc = item.src;
+        const thumbnail = document.createElement('div');
+        thumbnail.className = 'youtube-facade-thumb';
+        thumbnail.dataset.thumbnailSrc =
+          item.thumb || getYoutubeThumbnail(item.src);
+        thumbnail.setAttribute('aria-hidden', 'true');
+
+        const playButton = document.createElement('button');
+        playButton.type = 'button';
+        playButton.className = 'youtube-play';
+        playButton.setAttribute(
+          'aria-label',
+          `Play ${item.alt || 'video'}`
+        );
+        playButton.innerHTML = `
+          <span class="youtube-play-icon" aria-hidden="true">&#9654;</span>
+          <span>Play</span>
+        `;
+
+        facade.append(thumbnail, playButton);
+      });
+
       this._indicators.innerHTML = media.map((_, i) => `
         <button class="carousel-dot${i === 0 ? ' is-active' : ''}" data-index="${i}" aria-label="Go to slide ${i + 1}"></button>
       `).join('');
@@ -686,7 +746,6 @@
 
       this._carouselIndex = 0;
       this._render();
-      this._loadYoutubeSlide(0);
     }
 
     _render() {
@@ -694,44 +753,67 @@
       this._indicators.querySelectorAll('.carousel-dot').forEach((dot, i) => {
         dot.classList.toggle('is-active', i === this._carouselIndex);
       });
-      this._loadYoutubeSlide(this._carouselIndex);
+      this._loadYoutubeThumbnail(this._carouselIndex);
     }
 
-    _loadYoutubeSlide(index) {
-      if (this._youtubeLoaded[index]) return;
-      const placeholder = this._track.querySelector(`.youtube-placeholder[data-index="${index}"]`);
-      if (!placeholder) return;
+    _loadYoutubeThumbnail(index) {
+      const facade = this._track.querySelector(
+        `.youtube-facade[data-index="${index}"]`
+      );
+      const thumbnail = facade?.querySelector('.youtube-facade-thumb');
+      if (!thumbnail || thumbnail.dataset.loaded === 'true') return;
 
-      const src = placeholder.dataset.youtubeSrc;
+      const src = thumbnail.dataset.thumbnailSrc;
+      if (!src) return;
+      setLayerBackground(thumbnail, src);
+      thumbnail.dataset.loaded = 'true';
+    }
+
+    _playYoutubeSlide(index) {
+      if (!this.overlay.open || index !== this._carouselIndex) return;
+
+      this._unloadYoutubePlayer();
+      const facade = this._track.querySelector(
+        `.youtube-facade[data-index="${index}"]`
+      );
+      const src = facade?.dataset.youtubeSrc;
+      if (!facade || !src) return;
+
       const iframe = document.createElement('iframe');
-      
-      iframe.src =
-        src +
-        (src.includes('?') ? '&' : '?') +
-        'rel=0&modestbranding=1&playsinline=1';
-      
+      iframe.className = 'youtube-player';
+      iframe.src = `${src}${src.includes('?') ? '&' : '?'}rel=0&modestbranding=1&playsinline=1&autoplay=1`;
       iframe.setAttribute('frameborder', '0');
       iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; ');
       iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       iframe.setAttribute('allowfullscreen', '');
-      iframe.setAttribute('title', 'YouTube video player');
-      iframe.style.width = '100%';
-      iframe.style.height = '100%';
-      iframe.style.border = 'none';
+      iframe.setAttribute(
+        'title',
+        facade.querySelector('.youtube-play')?.getAttribute('aria-label') || 'YouTube video player'
+      );
+      facade.classList.add('is-playing');
+      facade.appendChild(iframe);
+      iframe.focus({ preventScroll: true });
+    }
 
-      placeholder.innerHTML = '';
-      placeholder.appendChild(iframe);
-      placeholder.classList.remove('youtube-placeholder');
-      this._youtubeLoaded[index] = true;
+    _unloadYoutubePlayer() {
+      this._track.querySelectorAll('.youtube-player').forEach(iframe => {
+        const facade = iframe.closest('.youtube-facade');
+        iframe.removeAttribute('src');
+        iframe.remove();
+        facade?.classList.remove('is-playing');
+      });
     }
 
     _go(dir) {
       if (this._mediaCount < 2) return;
+      this._unloadYoutubePlayer();
       this._carouselIndex = (this._carouselIndex + dir + this._mediaCount) % this._mediaCount;
       this._render();
     }
 
     _set(index) {
+      if (index === this._carouselIndex) return;
+      this._unloadYoutubePlayer();
       this._carouselIndex = index;
       this._render();
     }
