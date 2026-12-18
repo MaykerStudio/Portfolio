@@ -150,7 +150,7 @@
           );
 
         if (project && modalInstance) {
-          modalInstance.open(project);
+          modalInstance.open(project, trigger);
         }
       });
     });
@@ -284,7 +284,7 @@
     const panelsHTML = keys.map((k, i) => `
       <div class="skills-panel${i === 0 ? ' is-active' : ''}" data-panel="${k}">
         ${SKILLS[k].items.map(item => `
-          <div class="skill-item" tabindex="0">
+          <div class="skill-item">
             <div class="skill-item-name">${item.name}</div>
             <div class="skill-item-desc">${item.desc}</div>
           </div>
@@ -401,7 +401,7 @@
           position: fixed;
           inset: 0;
           background: rgba(0, 0, 0, 0.96);
-          display: flex;
+          display: none;
           align-items: center;
           justify-content: center;
           z-index: 99999;
@@ -410,6 +410,7 @@
           transition: opacity 0.25s ease;
         }
         .modal-fs-overlay.is-open {
+          display: flex;
           opacity: 1;
           pointer-events: all;
         }
@@ -464,6 +465,9 @@
         .carousel-item--image:hover .carousel-fs-btn {
           opacity: 1;
         }
+        .carousel-fs-btn:focus-visible {
+          opacity: 1;
+        }
         .carousel-fs-btn:hover {
           background: rgba(0, 0, 0, 0.82);
         }
@@ -472,7 +476,7 @@
 
       this._fsOverlay = document.createElement('div');
       this._fsOverlay.className = 'modal-fs-overlay';
-      this._fsOverlay.setAttribute('aria-hidden', 'true');
+      this._fsOverlay.inert = true;
       this._fsOverlay.innerHTML = `
         <button class="modal-fs-close" aria-label="Close fullscreen">&#10005;</button>
         <img class="modal-fs-img" src="" alt="">
@@ -491,7 +495,7 @@
 
       this._track.addEventListener('click', e => {
         const btn = e.target.closest('.carousel-fs-btn');
-        if (btn) this._openFullscreen(btn.dataset.fsSrc);
+        if (btn) this._openFullscreen(btn.dataset.fsSrc, btn);
       });
 
       this.overlay.querySelector('.js-prev').addEventListener('click', () => this._go(-1));
@@ -501,14 +505,21 @@
       this.overlay.setAttribute('aria-labelledby', 'modal-title');
       this.overlay.addEventListener('cancel', e => {
         e.preventDefault();
-        this.close();
+        if (this._fsOverlay.classList.contains('is-open')) {
+          this._closeFullscreen();
+        } else {
+          this.close();
+        }
       });
     }
 
     _bindKeyboard() {
       document.addEventListener('keydown', e => {
         if (this._fsOverlay?.classList.contains('is-open')) {
-          if (e.key === 'Escape') this._closeFullscreen();
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            this._closeFullscreen();
+          }
           return;
         }
         if (!this.overlay.open) return;
@@ -517,10 +528,11 @@
       });
     }
 
-    open(project) {
+    open(project, trigger) {
       stopAllPreviewCarousels();
 
-      this._triggerElement = document.activeElement;
+      this._triggerElement = trigger || document.activeElement;
+      this._projectId = project.id;
       this._carouselIndex = 0;
       this._populate(project);
       this.overlay.showModal();
@@ -536,18 +548,31 @@
       document.body.style.overflow = '';
 
       startAllPreviewCarousels();
-      this._triggerElement?.focus();
+      const trigger = this._triggerElement;
+      const projectCard = [...document.querySelectorAll('[data-project-id]')]
+        .find(card => card.dataset.projectId === this._projectId);
+      const fallback = projectCard?.querySelector('.btn-view-project');
+      const focusTarget = trigger
+        && trigger !== document.body
+        && trigger.tabIndex >= 0
+        ? trigger
+        : fallback;
+      focusTarget?.focus();
     }
 
-    _openFullscreen(src) {
+    _openFullscreen(src, trigger) {
+      this._fsTrigger = trigger;
       this._fsOverlay.querySelector('.modal-fs-img').src = src;
-      this._fsOverlay.setAttribute('aria-hidden', 'false');
+      this._fsOverlay.inert = false;
       this._fsOverlay.classList.add('is-open');
+      this._fsOverlay.querySelector('.modal-fs-close').focus();
     }
 
     _closeFullscreen() {
       this._fsOverlay.classList.remove('is-open');
-      this._fsOverlay.setAttribute('aria-hidden', 'true');
+      this._fsOverlay.inert = true;
+      this._fsTrigger?.focus();
+      this._fsTrigger = null;
     }
 
     _populate(p) {
